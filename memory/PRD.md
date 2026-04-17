@@ -30,6 +30,17 @@ Independent music artists who self-release and need a light command center to pr
 - Sidebar navigation with #092C20 background and white text
 - Automated backend + frontend tests passing (13/13 backend, all frontend pages render)
 
+## Iteration 2 (2026-02-17)
+- OAuth scaffolds for Meta (Facebook/Instagram), YouTube, Spotify with `/api/integrations/status`, `/api/integrations/{provider}/connect|callback|disconnect`. When env keys are missing the backend returns 503 with a clear message; UI shows "API keys needed" state. Wiring goes live automatically once keys are set in `backend/.env`.
+- Settings now embeds a "Connections" section with 3 provider cards + admin help block documenting the required env vars.
+- YouTube + Spotify insights pages now show a "Demo data — connect your account" banner linking to Settings.
+- Fully functional scheduling + Calendar:
+  - `PATCH /api/posts/{id}` with `scheduled_at` (ISO) + `status` (draft|scheduled|ready|published)
+  - `GET /api/calendar` returns scheduled posts sorted ascending
+  - New `/calendar` page with month grid, prev/next navigation, inline mark-as-ready / mark-as-published
+  - Schedule dialog accessible from each post in Library (datetime-local + status select)
+- 26/26 backend tests + all frontend flows passing.
+
 ## Prioritized backlog
 - P1: Meta / Facebook OAuth (deferred in MVP)
 - P1: Real YouTube Data API integration for insights
