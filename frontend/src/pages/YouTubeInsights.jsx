@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "@/lib/api";
 import { Users, Eye, Clock, TrendingUp } from "lucide-react";
 import {
@@ -27,10 +28,17 @@ export default function YouTubeInsights() {
 
   return (
     <div data-testid="youtube-page">
-      <div className="flex items-center gap-3">
-        <span className="text-[11px] tracking-[0.22em] uppercase px-3 py-1 rounded-full bg-[#E8F3EE] text-[#092C20] font-semibold">Demo data</span>
+      <div className="rounded-2xl border border-[#E5EBE8] bg-[#F7F9F8] p-5 flex items-center justify-between gap-4 flex-wrap" data-testid="yt-connect-banner">
+        <div className="flex items-center gap-3">
+          <span className="text-[10px] tracking-[0.22em] uppercase px-3 py-1 rounded-full bg-[#E8F3EE] text-[#092C20] font-semibold">Demo data</span>
+          <span className="text-sm text-[#4A6359]">Connect your YouTube channel to replace this with real numbers.</span>
+        </div>
+        <Link to="/settings" className="brand-button px-4 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-2">
+          Connect YouTube
+        </Link>
       </div>
-      <h1 className="mt-4 font-display font-semibold text-4xl tracking-tight">YouTube</h1>
+
+      <h1 className="mt-6 font-display font-semibold text-4xl tracking-tight">YouTube</h1>
       <p className="mt-2 text-[#4A6359]">{ch.name}</p>
 
       <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">

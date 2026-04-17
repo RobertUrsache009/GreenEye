@@ -96,6 +96,8 @@ class PostSummary(BaseModel):
     platforms: List[str]
     caption_count: int
     image_count: int
+    scheduled_at: Optional[str] = None
+    status: Optional[str] = None
     created_at: datetime
 
 
@@ -368,6 +370,8 @@ async def list_posts(request: Request):
                 platforms=p.get("platforms", []),
                 caption_count=len(p.get("captions", [])),
                 image_count=len(p.get("images_meta", p.get("platforms", []))),
+                scheduled_at=p.get("scheduled_at"),
+                status=p.get("status"),
                 created_at=created_at,
             ).model_dump()
         )
@@ -391,6 +395,189 @@ async def delete_post(post_id: str, request: Request):
     res = await db.posts.delete_one({"post_id": post_id, "user_id": user.user_id})
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Post not found")
+    return {"ok": True}
+
+
+# ----------------- Scheduling / Calendar -----------------
+VALID_STATUSES = {"draft", "scheduled", "ready", "published"}
+
+
+class PostUpdateRequest(BaseModel):
+    scheduled_at: Optional[str] = None  # ISO8601 string or empty to clear
+    status: Optional[str] = None
+
+
+@api_router.patch("/posts/{post_id}")
+async def update_post(post_id: str, req: PostUpdateRequest, request: Request):
+    user = await get_current_user(request)
+    update = {}
+    unset = {}
+    if req.scheduled_at is not None:
+        if req.scheduled_at == "":
+            unset["scheduled_at"] = ""
+        else:
+            try:
+                # validate
+                datetime.fromisoformat(req.scheduled_at.replace("Z", "+00:00"))
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid scheduled_at")
+            update["scheduled_at"] = req.scheduled_at
+    if req.status is not None:
+        if req.status not in VALID_STATUSES:
+            raise HTTPException(status_code=400, detail="Invalid status")
+        update["status"] = req.status
+    if not update and not unset:
+        raise HTTPException(status_code=400, detail="Nothing to update")
+    ops = {}
+    if update:
+        ops["$set"] = update
+    if unset:
+        ops["$unset"] = unset
+    res = await db.posts.update_one({"post_id": post_id, "user_id": user.user_id}, ops)
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Post not found")
+    p = await db.posts.find_one({"post_id": post_id, "user_id": user.user_id}, {"_id": 0})
+    return p
+
+
+@api_router.get("/calendar")
+async def calendar(request: Request):
+    user = await get_current_user(request)
+    cursor = db.posts.find(
+        {"user_id": user.user_id, "scheduled_at": {"$nin": [None, ""], "$exists": True}},
+        {"_id": 0, "images": 0},
+    )
+    posts = await cursor.to_list(500)
+    out = []
+    for p in posts:
+        out.append({
+            "post_id": p["post_id"],
+            "song_title": p["song_title"],
+            "artist_name": p["artist_name"],
+            "platforms": p.get("platforms", []),
+            "scheduled_at": p["scheduled_at"],
+            "status": p.get("status", "scheduled"),
+        })
+    out.sort(key=lambda x: x["scheduled_at"])
+    return out
+
+
+# ----------------- Integrations (Meta / YouTube / Spotify) -----------------
+PROVIDER_ENV = {
+    "meta": ("META_APP_ID", "META_APP_SECRET"),
+    "youtube": ("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET"),
+    "spotify": ("SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET"),
+}
+
+PROVIDER_OAUTH = {
+    "meta": {
+        "auth_url": "https://www.facebook.com/v19.0/dialog/oauth",
+        "scope": "public_profile,email,pages_show_list,instagram_basic,instagram_content_publish",
+    },
+    "youtube": {
+        "auth_url": "https://accounts.google.com/o/oauth2/v2/auth",
+        "scope": "https://www.googleapis.com/auth/youtube.readonly",
+    },
+    "spotify": {
+        "auth_url": "https://accounts.spotify.com/authorize",
+        "scope": "user-read-private user-read-email user-top-read user-follow-read",
+    },
+}
+
+
+def _provider_configured(provider: str) -> bool:
+    envs = PROVIDER_ENV.get(provider)
+    if not envs:
+        return False
+    return all(bool(os.environ.get(k)) for k in envs)
+
+
+@api_router.get("/integrations/status")
+async def integrations_status(request: Request):
+    user = await get_current_user(request)
+    conns = await db.user_connections.find({"user_id": user.user_id}, {"_id": 0}).to_list(10)
+    by_provider = {c["provider"]: c for c in conns}
+    out = {}
+    for provider in PROVIDER_ENV.keys():
+        c = by_provider.get(provider)
+        out[provider] = {
+            "configured": _provider_configured(provider),
+            "connected": bool(c),
+            "profile": (c or {}).get("profile"),
+            "connected_at": (c or {}).get("connected_at"),
+        }
+    return out
+
+
+@api_router.post("/integrations/{provider}/connect")
+async def connect_start(provider: str, request: Request):
+    user = await get_current_user(request)
+    if provider not in PROVIDER_ENV:
+        raise HTTPException(status_code=404, detail="Unknown provider")
+    if not _provider_configured(provider):
+        missing = ", ".join(PROVIDER_ENV[provider])
+        raise HTTPException(
+            status_code=503,
+            detail=f"{provider.capitalize()} OAuth is not configured yet. Set {missing} in backend .env to enable.",
+        )
+    client_id_env, _ = PROVIDER_ENV[provider]
+    client_id = os.environ[client_id_env]
+    redirect_env = f"{provider.upper()}_REDIRECT_URI"
+    redirect_uri = os.environ.get(redirect_env, "")
+    oauth = PROVIDER_OAUTH[provider]
+    state = f"{user.user_id}:{uuid.uuid4().hex[:8]}"
+    await db.oauth_states.insert_one(
+        {"state": state, "user_id": user.user_id, "provider": provider, "created_at": datetime.now(timezone.utc).isoformat()}
+    )
+    # Build OAuth URL (scaffold; real callback exchange happens in /integrations/{provider}/callback)
+    from urllib.parse import urlencode
+
+    params = {
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": oauth["scope"],
+        "state": state,
+    }
+    return {"authorize_url": f"{oauth['auth_url']}?{urlencode(params)}"}
+
+
+@api_router.get("/integrations/{provider}/callback")
+async def connect_callback(provider: str, request: Request, code: Optional[str] = None, state: Optional[str] = None):
+    """Scaffold callback. When provider keys are configured, this exchanges code->token and stores the connection.
+    Until the provider-specific token-exchange block is implemented, this marks the connection as pending."""
+    if provider not in PROVIDER_ENV:
+        raise HTTPException(status_code=404, detail="Unknown provider")
+    if not (code and state):
+        raise HTTPException(status_code=400, detail="Missing code or state")
+    state_doc = await db.oauth_states.find_one({"state": state, "provider": provider}, {"_id": 0})
+    if not state_doc:
+        raise HTTPException(status_code=400, detail="Invalid state")
+    await db.oauth_states.delete_one({"state": state})
+
+    # TODO: Real token exchange per provider. Scaffold stores the raw code so you can wire it up when keys are set.
+    await db.user_connections.update_one(
+        {"user_id": state_doc["user_id"], "provider": provider},
+        {
+            "$set": {
+                "user_id": state_doc["user_id"],
+                "provider": provider,
+                "raw_code": code,
+                "profile": {"display_name": f"{provider.capitalize()} Account"},
+                "connected_at": datetime.now(timezone.utc).isoformat(),
+            }
+        },
+        upsert=True,
+    )
+    return {"ok": True, "provider": provider}
+
+
+@api_router.delete("/integrations/{provider}")
+async def disconnect_provider(provider: str, request: Request):
+    user = await get_current_user(request)
+    if provider not in PROVIDER_ENV:
+        raise HTTPException(status_code=404, detail="Unknown provider")
+    await db.user_connections.delete_one({"user_id": user.user_id, "provider": provider})
     return {"ok": True}
 
 

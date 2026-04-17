@@ -2,13 +2,22 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
-import { Sparkles, Trash2, Copy, Download, Instagram, Music2 } from "lucide-react";
+import { Sparkles, Trash2, Copy, Download, Instagram, Music2, CalendarDays } from "lucide-react";
+import ScheduleDialog from "@/components/ScheduleDialog";
+
+const STATUS_COLORS = {
+  scheduled: "bg-[#E8F3EE] text-[#092C20]",
+  ready: "bg-[#092C20] text-white",
+  published: "bg-[#1E8755] text-white",
+  draft: "bg-[#F7F9F8] text-[#4A6359] border border-[#E5EBE8]",
+};
 
 export default function Library() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState(null);
   const [activeDetail, setActiveDetail] = useState(null);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
 
   const load = () => {
     setLoading(true);
@@ -116,14 +125,33 @@ export default function Library() {
                   <div className="text-[11px] tracking-[0.22em] uppercase text-[#4A6359] font-semibold">{activeDetail.artist_name}</div>
                   <div className="mt-1 font-display font-semibold text-2xl">{activeDetail.song_title}</div>
                   <div className="text-sm text-[#4A6359] mt-1">{activeDetail.genre} · {activeDetail.mood}</div>
+                  {activeDetail.scheduled_at && (
+                    <div className="mt-3 inline-flex items-center gap-2 text-xs">
+                      <span className={`tracking-[0.2em] uppercase font-bold px-2 py-1 rounded-full ${STATUS_COLORS[activeDetail.status || "scheduled"]}`}>
+                        {activeDetail.status || "scheduled"}
+                      </span>
+                      <span className="text-[#4A6359]">
+                        {new Date(activeDetail.scheduled_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
+                      </span>
+                    </div>
+                  )}
                 </div>
-                <button
-                  onClick={() => remove(activeDetail.post_id)}
-                  data-testid="library-delete"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#092C20]/15 hover:border-red-400 hover:text-red-500 text-sm transition-colors"
-                >
-                  <Trash2 className="w-4 h-4" /> Delete
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setScheduleOpen(true)}
+                    data-testid="library-schedule"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full brand-button text-sm"
+                  >
+                    <CalendarDays className="w-4 h-4" /> {activeDetail.scheduled_at ? "Reschedule" : "Schedule"}
+                  </button>
+                  <button
+                    onClick={() => remove(activeDetail.post_id)}
+                    data-testid="library-delete"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#092C20]/15 hover:border-red-400 hover:text-red-500 text-sm transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" /> Delete
+                  </button>
+                </div>
               </div>
 
               {activeDetail.images?.length > 0 && (
@@ -176,6 +204,12 @@ export default function Library() {
           )}
         </div>
       </div>
+      <ScheduleDialog
+        open={scheduleOpen}
+        onClose={() => setScheduleOpen(false)}
+        post={activeDetail}
+        onUpdated={() => { open(activeDetail.post_id); load(); }}
+      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useAuth } from "@/context/AuthContext";
 import { LogOut } from "lucide-react";
+import Connections from "@/pages/Connections";
 
 export default function Settings() {
   const { user, logout } = useAuth();
@@ -44,6 +45,19 @@ export default function Settings() {
           >
             <LogOut className="w-4 h-4" /> Sign out
           </button>
+        </div>
+      </div>
+
+      <div className="mt-12">
+        <div className="flex items-end justify-between">
+          <div>
+            <div className="text-xs tracking-[0.24em] uppercase text-[#4A6359] font-semibold">Connections</div>
+            <h2 className="mt-2 font-display font-semibold text-2xl tracking-tight">Link your artist accounts</h2>
+            <p className="mt-2 text-sm text-[#4A6359] max-w-xl">Plug in Facebook/Instagram, YouTube and Spotify. Until API keys are configured the connect buttons show a heads-up — no data is lost.</p>
+          </div>
+        </div>
+        <div className="mt-6">
+          <Connections embedded />
         </div>
       </div>
     </div>

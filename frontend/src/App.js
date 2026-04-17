@@ -7,6 +7,7 @@ import AuthCallback from "@/pages/AuthCallback";
 import Dashboard from "@/pages/Dashboard";
 import CreatePost from "@/pages/CreatePost";
 import Library from "@/pages/Library";
+import CalendarPage from "@/pages/CalendarPage";
 import YouTubeInsights from "@/pages/YouTubeInsights";
 import SpotifyInsights from "@/pages/SpotifyInsights";
 import Settings from "@/pages/Settings";
@@ -37,6 +38,7 @@ function AppRouter() {
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/create" element={<ProtectedRoute><CreatePost /></ProtectedRoute>} />
       <Route path="/library" element={<ProtectedRoute><Library /></ProtectedRoute>} />
+      <Route path="/calendar" element={<ProtectedRoute><CalendarPage /></ProtectedRoute>} />
       <Route path="/youtube" element={<ProtectedRoute><YouTubeInsights /></ProtectedRoute>} />
       <Route path="/spotify" element={<ProtectedRoute><SpotifyInsights /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
