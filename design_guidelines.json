@@ -1,0 +1,86 @@
+{
+  "theme": "LIGHT",
+  "archetype": "1 (Organic & Earthy / Premium High-Contrast)",
+  "colors": {
+    "background": "#FFFFFF",
+    "primary": "#092C20",
+    "primary_foreground": "#FFFFFF",
+    "text_primary": "#092C20",
+    "text_secondary": "#4A6359",
+    "surface": "#F7F9F8",
+    "surface_border": "#E5EBE8",
+    "accent_subtle": "#E8F3EE",
+    "danger": "#D63C3C",
+    "success": "#1E8755"
+  },
+  "typography": {
+    "font_family_headings": "Outfit, sans-serif",
+    "font_family_body": "Manrope, sans-serif",
+    "h1": "text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-none text-[#092C20]",
+    "h2": "text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-[#092C20]",
+    "h3": "text-xl sm:text-2xl font-medium tracking-tight text-[#092C20]",
+    "body": "text-base font-normal leading-relaxed text-[#4A6359]",
+    "labels": "text-xs font-bold uppercase tracking-[0.2em] text-[#4A6359]"
+  },
+  "spacing_and_layout": {
+    "padding_scale": "p-4, p-6, p-8, p-12, p-16, p-24",
+    "card_padding": "p-6 sm:p-8",
+    "section_spacing": "py-24 sm:py-32",
+    "border_radius": "rounded-2xl for large cards, rounded-xl for standard components, rounded-full for pills/icons",
+    "layout_strategy": "Sidebar navigation (bg-[#092C20]) fixed left on desktop, main content area white. Dashboard uses dense 'Control Room' bento grid with gap-6. Marketing pages use highly asymmetrical layouts."
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-[#092C20] text-white hover:bg-[#07241A] transition-colors shadow-sm",
+      "secondary": "bg-white text-[#092C20] border border-[#092C20]/20 hover:border-[#092C20] hover:bg-[#F7F9F8] transition-colors",
+      "ghost": "text-[#4A6359] hover:text-[#092C20] hover:bg-[#E8F3EE] transition-colors"
+    },
+    "cards": {
+      "dashboard_widget": "bg-white border border-[#E5EBE8] rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow",
+      "marketing_feature": "bg-[#F7F9F8] rounded-2xl p-8 border border-transparent hover:border-[#E5EBE8] transition-colors"
+    },
+    "inputs": "bg-white border border-[#E5EBE8] text-[#092C20] rounded-lg focus:ring-2 focus:ring-[#092C20]/20 focus:border-[#092C20]"
+  },
+  "motion_and_interactions": {
+    "hover": "Subtle transform translate-y-[-2px] and shadow elevation for interactive cards.",
+    "active": "Scale down slightly (scale-95).",
+    "transitions": "transition-all duration-300 ease-in-out"
+  },
+  "icons": {
+    "library": "lucide-react",
+    "usage": "Use stroke-width 1.5 or 2 for clarity. Always align icons visually with text."
+  },
+  "image_urls": {
+    "hero_background": {
+      "url": "https://images.unsplash.com/photo-1764350225095-eb65eb6d72d4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzJ8MHwxfHNlYXJjaHw0fHxhYnN0cmFjdCUyMGdyZWVuJTIwdGV4dHVyZSUyMG1pbmltYWxpc3R8ZW58MHx8fHwxNzc2NDI1NDM3fDA&ixlib=rb-4.1.0&q=85",
+      "description": "Abstract green and white textured background"
+    },
+    "artist_studio_1": {
+      "url": "https://images.unsplash.com/photo-1724273604154-d00516f69e08?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODl8MHwxfHNlYXJjaHwxfHxtdXNpYyUyMHByb2R1Y2VyJTIwc3R1ZGlvJTIwYXJ0aXN0fGVufDB8fHx8MTc3NjQyNTQyOHww&ixlib=rb-4.1.0&q=85",
+      "description": "Music producer in studio mixing desk"
+    },
+    "artist_studio_2": {
+      "url": "https://images.unsplash.com/photo-1610716632424-4d45990bcd48?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODl8MHwxfHNlYXJjaHwzfHxtdXNpYyUyMHByb2R1Y2VyJTIwc3R1ZGlvJTIwYXJ0aXN0fGVufDB8fHx8MTc3NjQyNTQyOHww&ixlib=rb-4.1.0&q=85",
+      "description": "Man sitting in front of computer studio"
+    },
+    "concert_crowd_1": {
+      "url": "https://images.unsplash.com/photo-1604364260242-1156640c0dfb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODF8MHwxfHNlYXJjaHwxfHxjb25jZXJ0JTIwY3Jvd2QlMjBsaXZlJTIwbXVzaWN8ZW58MHx8fHwxNzc2NDI1NDI4fDA&ixlib=rb-4.1.0&q=85",
+      "description": "Live concert crowd lit up"
+    },
+    "concert_crowd_2": {
+      "url": "https://images.unsplash.com/photo-1669459846550-c60006acdec6?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODF8MHwxfHNlYXJjaHwyfHxjb25jZXJ0JTIwY3Jvd2QlMjBsaXZlJTIwbXVzaWN8ZW58MHx8fHwxNzc2NDI1NDI4fDA&ixlib=rb-4.1.0&q=85",
+      "description": "Crowd in front of stage with lights"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Strictly adhere to the #092C20 (Deep Forest Green) color for all buttons and the dashboard sidebar background. The text on these surfaces must be #FFFFFF.",
+    "The primary background of the application (marketing pages, main dashboard area) MUST be #FFFFFF (White) or a very subtle off-white like #F7F9F8 for card contrast.",
+    "Use Outfit for all headings and Manrope for body text. Ensure they are loaded from Google Fonts.",
+    "For the marketing page hero, you can use the abstract green background image with a light overlay, or a pure white background with one of the studio/concert images placed in a creative bento grid/floating card composition.",
+    "Dashboard layout: Use a fixed left sidebar for navigation with bg-[#092C20] and white text/icons. The right side main content area should be bg-white.",
+    "Implement Shadcn UI for all forms, tables, and dialogs. Strip away the default Vercel grey aesthetics and replace them with our #092C20 primary color.",
+    "Analytics/Charts: Use Recharts. Style the charts using our primary green (#092C20) and subtle accent greens (e.g., #1E8755) to maintain the brand aesthetic.",
+    "Add 'data-testid' to all interactive elements for testing.",
+    "Use lucide-react for all icons."
+  ]
+}
