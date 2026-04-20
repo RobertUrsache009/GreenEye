@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -26,92 +26,24 @@ const navItems = [
   { to: "/settings", label: "Settings", icon: SettingsIcon, testid: "nav-settings" },
 ];
 
-const MIN_WIDTH = 72;
-const MAX_WIDTH = 360;
-const COLLAPSE_THRESHOLD = 140;
-const COLLAPSED_WIDTH = 80;
-const DEFAULT_WIDTH = 256;
-
 export default function DashboardLayout({ children }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [width, setWidth] = useState(() => {
-    if (typeof window === "undefined") return DEFAULT_WIDTH;
-    const stored = Number(window.localStorage.getItem("ge_sidebar_width"));
-    if (!stored || Number.isNaN(stored)) return DEFAULT_WIDTH;
-    return Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, stored));
+  const [collapsed, setCollapsed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("ge_sidebar_collapsed") === "1";
   });
-  const [dragging, setDragging] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isDesktop, setIsDesktop] = useState(() =>
-    typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches
-  );
-  const widthRef = useRef(width);
-  widthRef.current = width;
-
-  const collapsed = width < COLLAPSE_THRESHOLD;
 
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const handler = (e) => setIsDesktop(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
-
-  useEffect(() => {
-    window.localStorage.setItem("ge_sidebar_width", String(width));
-  }, [width]);
+    window.localStorage.setItem("ge_sidebar_collapsed", collapsed ? "1" : "0");
+  }, [collapsed]);
 
   useEffect(() => { setMobileOpen(false); }, [location.pathname]);
 
-  // Drag handlers
-  const onMouseMove = useCallback((e) => {
-    const next = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, e.clientX));
-    setWidth(next);
-  }, []);
-
-  const endDrag = useCallback(() => {
-    setDragging(false);
-    document.body.style.userSelect = "";
-    document.body.style.cursor = "";
-    // Snap: if below threshold, snap to COLLAPSED_WIDTH
-    if (widthRef.current < COLLAPSE_THRESHOLD) {
-      setWidth(COLLAPSED_WIDTH);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!dragging) return;
-    window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mouseup", endDrag);
-    document.body.style.userSelect = "none";
-    document.body.style.cursor = "col-resize";
-    return () => {
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup", endDrag);
-    };
-  }, [dragging, onMouseMove, endDrag]);
-
-  const startDrag = (e) => {
-    e.preventDefault();
-    setDragging(true);
-  };
-
-  const toggleCollapse = () => {
-    setWidth(collapsed ? DEFAULT_WIDTH : COLLAPSED_WIDTH);
-  };
-
-  const resetWidth = (e) => {
-    // double-click on handle resets to default
-    e.preventDefault();
-    e.stopPropagation();
-    setWidth(DEFAULT_WIDTH);
-  };
-
-  // Compute responsive aside style. On mobile (<lg), fixed w-64 regardless of width state.
-  const asideStyle = isDesktop ? { width: `${width}px` } : undefined;
+  const sidebarWidth = collapsed ? "lg:w-20" : "lg:w-64";
 
   return (
     <div className="min-h-screen bg-white flex">
@@ -141,16 +73,14 @@ export default function DashboardLayout({ children }) {
 
       {/* Sidebar */}
       <aside
-        style={asideStyle}
         className={`
           fixed lg:sticky top-0 left-0 h-screen bg-[#092C20] text-white flex flex-col z-50
-          ${dragging ? "" : "transition-transform duration-300 ease-in-out"}
+          transition-[width,transform] duration-300 ease-in-out
           ${mobileOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0
-          w-64 shrink-0 relative
+          w-64 ${sidebarWidth} shrink-0
         `}
         data-testid="sidebar"
         data-collapsed={collapsed ? "true" : "false"}
-        data-width={width}
       >
         <div className={`flex items-center border-b border-white/10 ${collapsed ? "lg:justify-center" : ""} px-4 py-5 gap-3`}>
           <button
@@ -160,7 +90,7 @@ export default function DashboardLayout({ children }) {
           >
             <div className="w-9 h-9 rounded-full bg-white text-[#092C20] flex items-center justify-center font-display font-bold shrink-0">G</div>
             {!collapsed && (
-              <div className="text-left min-w-0">
+              <div className="text-left min-w-0 lg:block">
                 <div className="font-display font-semibold text-lg leading-none truncate">GreenEye</div>
                 <div className="text-[11px] tracking-[0.22em] uppercase text-white/60 mt-1">Music</div>
               </div>
@@ -199,7 +129,7 @@ export default function DashboardLayout({ children }) {
         </nav>
 
         <button
-          onClick={toggleCollapse}
+          onClick={() => setCollapsed((c) => !c)}
           data-testid="sidebar-toggle"
           className="hidden lg:flex items-center justify-center mx-3 mb-2 h-10 rounded-xl bg-white/5 hover:bg-white/10 text-white/80 hover:text-white transition-colors"
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -239,23 +169,6 @@ export default function DashboardLayout({ children }) {
             <LogOut className="w-4 h-4 shrink-0" />
             {!collapsed && <span>Sign out</span>}
           </button>
-        </div>
-
-        {/* Drag handle - desktop only */}
-        <div
-          onMouseDown={startDrag}
-          onDoubleClick={resetWidth}
-          data-testid="sidebar-resize-handle"
-          title="Drag to resize · double-click to reset"
-          className="hidden lg:block absolute top-0 right-0 h-full w-1.5 cursor-col-resize group"
-          style={{ transform: "translateX(50%)" }}
-        >
-          <div className={`h-full w-full transition-colors ${dragging ? "bg-white/40" : "bg-transparent group-hover:bg-white/20"}`} />
-          <div
-            className={`absolute top-1/2 right-0 -translate-y-1/2 translate-x-1/2 w-1 h-10 rounded-full transition-opacity ${
-              dragging ? "bg-white opacity-100" : "bg-white/30 opacity-0 group-hover:opacity-100"
-            }`}
-          />
         </div>
       </aside>
 
